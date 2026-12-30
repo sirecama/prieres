@@ -15,7 +15,7 @@ jobs:
           mkdir -p app/src/main/java/com/aly/prieres app/src/main/res/drawable
           logo=$(ls *.jpg *.jpeg *.png *.JPG *.PNG 2>/dev/null | head -n1)
           test -n "$logo"
-          convert "$logo" -resize '512x512!' \( -size 512x512 xc:black -fill white -draw 'circle 256,256 256,10' \) -alpha off -compose CopyOpacity -composite app/src/main/res/drawable/logo.png
+          cp "$logo" app/src/main/res/drawable/logo.jpg
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
