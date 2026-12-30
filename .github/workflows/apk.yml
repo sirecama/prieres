@@ -21,7 +21,7 @@ jobs:
           android {
             namespace 'com.aly.prieres'
             compileSdk 34
-            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 2; versionName '1.1' }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -30,7 +30,7 @@ jobs:
             <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
             <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
             <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-            <application android:label="Prières" android:theme="@android:style/Theme.DeviceDefault">
+            <application android:label="Prières" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
               <activity android:name=".Main" android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -128,10 +128,14 @@ jobs:
           package com.aly.prieres;
           import android.app.*;
           import android.os.*;
-          import android.widget.TextView;
+          import android.graphics.drawable.GradientDrawable;
+          import android.view.Gravity;
+          import android.widget.*;
           import java.text.SimpleDateFormat;
           import java.util.*;
           public class Main extends Activity {
+            static final int BG = 0xFF0D1B2A, CARD = 0xFF172C42, ACTIVE = 0xFF2C4C6E,
+                GOLD = 0xFFE8C56B, WHITE = 0xFFE6EEF5;
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
               if (Build.VERSION.SDK_INT >= 33)
@@ -140,16 +144,61 @@ jobs:
             @Override public void onResume() {
               super.onResume();
               SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.FRANCE);
+              long now = System.currentTimeMillis();
               long[] t = Times.of(Calendar.getInstance());
-              StringBuilder s = new StringBuilder("Sarrebruck\n\n");
-              for (int k = 0; k < 5; k++)
-                s.append(Times.NAMES[k]).append("   ").append(f.format(new Date(t[k]))).append("\n\n");
-              TextView v = new TextView(this);
-              v.setTextSize(28);
-              v.setPadding(60, 120, 60, 60);
-              v.setText(s);
-              setContentView(v);
+              int next = -1;
+              for (int k = 0; k < 5; k++) if (t[k] > now) { next = k; break; }
+              long when;
+              if (next < 0) {
+                Calendar d = Calendar.getInstance();
+                d.add(Calendar.DATE, 1);
+                next = 0;
+                when = Times.of(d)[0];
+              } else when = t[next];
+              LinearLayout page = new LinearLayout(this);
+              page.setOrientation(LinearLayout.VERTICAL);
+              page.setPadding(dp(20), dp(24), dp(20), dp(24));
+              page.addView(text("Sarrebruck", 30, WHITE));
+              page.addView(text(new SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(new Date()), 16, 0xFF93A8BA));
+              TextView top = text("Prochaine prière\n" + Times.NAMES[next] + "\n" + f.format(new Date(when)), 32, BG);
+              top.setGravity(Gravity.CENTER);
+              top.setPadding(dp(16), dp(28), dp(16), dp(28));
+              top.setBackground(box(GOLD));
+              page.addView(top, space(20));
+              for (int k = 0; k < 5; k++) {
+                LinearLayout row = new LinearLayout(this);
+                row.setPadding(dp(20), dp(16), dp(20), dp(16));
+                row.setBackground(box(k == next ? ACTIVE : CARD));
+                row.addView(text(Times.NAMES[k], 22, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+                row.addView(text(f.format(new Date(t[k])), 22, k == next ? GOLD : WHITE));
+                page.addView(row, space(10));
+              }
+              ScrollView s = new ScrollView(this);
+              s.setBackgroundColor(BG);
+              s.addView(page);
+              getWindow().setStatusBarColor(BG);
+              getWindow().setNavigationBarColor(BG);
+              setContentView(s);
               Alarm.schedule(this);
+            }
+            int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+            TextView text(String s, int size, int color) {
+              TextView v = new TextView(this);
+              v.setText(s);
+              v.setTextSize(size);
+              v.setTextColor(color);
+              return v;
+            }
+            GradientDrawable box(int color) {
+              GradientDrawable g = new GradientDrawable();
+              g.setColor(color);
+              g.setCornerRadius(dp(18));
+              return g;
+            }
+            LinearLayout.LayoutParams space(int top) {
+              LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+              p.topMargin = dp(top);
+              return p;
             }
           }
           EOF
@@ -158,4 +207,3 @@ jobs:
         with:
           name: prieres-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-
