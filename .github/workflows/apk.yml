@@ -170,9 +170,9 @@ jobs:
               page.addView(logo, lp);
               page.addView(text("Sarrebruck", 30, WHITE));
               page.addView(text(new SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(new Date()), 16, 0xFF93A8BA));
-              TextView top = text("Prochaine prière\n" + Times.NAMES[next] + "\n" + f.format(new Date(when)), 32, BG);
+              TextView top = text("Prochaine prière\n" + Times.NAMES[next] + "\n" + f.format(new Date(when)), 22, BG);
               top.setGravity(Gravity.CENTER);
-              top.setPadding(dp(16), dp(28), dp(16), dp(28));
+              top.setPadding(dp(16), dp(12), dp(16), dp(12));
               top.setBackground(box(GOLD));
               page.addView(top, space(20));
               for (int k = 0; k < 5; k++) {
@@ -183,7 +183,7 @@ jobs:
                 row.addView(text(f.format(new Date(t[k])), 22, k == next ? GOLD : WHITE));
                 page.addView(row, space(10));
               }
-              ScrollView s = new ScrollView(this);
+             LinearLayout bar = new LinearLayout(this); String[][] links = {{"Coran", "https://quran.com/fr"}, {"Douas", "https://risala.prh.gov.sa/storage/contents/1465/fr_hisnul_muslim.pdf"}, {"Hadiths", "https://sunnah.com/nawawi40"}}; for (String[] l : links) { TextView btn = text(l[0], 18, GOLD); btn.setGravity(Gravity.CENTER); btn.setPadding(0, dp(16), 0, dp(16)); btn.setBackground(box(CARD)); btn.setOnClickListener(x -> startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(l[1])))); LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1); bp.setMargins(dp(4), 0, dp(4), 0); bar.addView(btn, bp); } page.addView(bar, space(16)); ScrollView s = new ScrollView(this);
               s.setBackgroundColor(BG);
               s.addView(page);
               getWindow().setStatusBarColor(BG);
