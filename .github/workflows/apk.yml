@@ -1,0 +1,78 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Creer le projet
+        run: |
+          mkdir -p app/src/main/java/com/aly/prieres
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'com.aly.prieres'
+            compileSdk 34
+            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+            <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+            <application android:label="Prières" android:theme="@android:style/Theme.DeviceDefault">
+              <activity android:name=".Main" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+              <receiver android:name=".Alarm" android:exported="false">
+                <intent-filter>
+                  <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                  <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                  <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                  <action android:name="android.intent.action.TIME_SET"/>
+                </intent-filter>
+              </receiver>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/aly/prieres/Times.java <<'EOF'
+          package com.aly.prieres;
+          import java.util.*;
+          class Times {
+            static final String[] NAMES = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+            static final double LAT = 49.2402, LNG = 6.9969, R = Math.PI / 180;
+            static double sin(double x) { return Math.sin(x * R); }
+            static double cos(double x) { return Math.cos(x * R); }
+            static long[] of(Calendar day) {
+              Calendar u = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              u.clear();
+              u.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DATE));
+              long base = u.getTimeInMillis();
+              double n = base / 864e5 - 10957;
+              double g = 357.529 + .98560028 * n, q = 280.459 + .98564736 * n;
+              double L = q + 1.915 * sin(g) + .02 * sin(2 * g), e = 23.439 - 36e-8 * n;
+              double ra = Math.atan2(cos(e) * sin(L), cos(L)) / R / 15;
+              double dec = Math.asin(sin(e) * sin(L)) / R;
+              double eq = (((q / 15 - ra) % 24) + 36) % 24 - 12;
+              double noon = 12 - LNG / 15 - eq;
+              double asr = -Math.atan(1 / (1 + Math.tan(Math.abs(LAT - dec) * R))) / R;
+              double[] h = {noon - angle(12, dec), noon + 1 / 60.0, noon + angle(asr, dec),
+                            noon + angle(.833, dec), noon + angle(12, dec)};
+              long[] t = new long[5];
+              for (int i = 0; i < 5; i++) t[i] = base + Math.round(h[i] * 60) * 60000;
+              return t;
+            }
+            static double angle(double a, double dec
