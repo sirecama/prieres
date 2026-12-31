@@ -225,7 +225,7 @@ jobs:
                 btn.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(l[1]))));
                 bar.addView(btn, part());
               }
-              page.addView(bar, space(14));
+              TextView qb = button("Qibla", GOLD, CARD); qb.setOnClickListener(x -> { android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE); TextView arrow = text("↑", 150, GOLD); arrow.setGravity(Gravity.CENTER); TextView tip = text("Posez le téléphone à plat. La flèche indique la Qibla (sud-est).", 16, WHITE); tip.setGravity(Gravity.CENTER); tip.setPadding(dp(16), dp(8), dp(16), dp(8)); LinearLayout q = column(); q.addView(tip); q.addView(arrow); android.hardware.SensorEventListener ear = new android.hardware.SensorEventListener() { public void onSensorChanged(android.hardware.SensorEvent ev) { float[] m = new float[9], o = new float[3]; android.hardware.SensorManager.getRotationMatrixFromVector(m, ev.values); android.hardware.SensorManager.getOrientation(m, o); arrow.setRotation((float) (122 - Math.toDegrees(o[0]))); } public void onAccuracyChanged(android.hardware.Sensor sn, int a) {} }; sm.registerListener(ear, sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR), android.hardware.SensorManager.SENSOR_DELAY_UI); new AlertDialog.Builder(this).setTitle("Qibla").setView(q).setPositiveButton("OK", null).setOnDismissListener(dl -> sm.unregisterListener(ear)).show(); }); bar.addView(qb, part());page.addView(bar, space(14));
               ScrollView s = new ScrollView(this);
               s.setBackgroundColor(BG);
               s.addView(page);
