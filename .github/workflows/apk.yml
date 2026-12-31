@@ -26,7 +26,7 @@ jobs:
           android {
             namespace 'com.aly.prieres'
             compileSdk 34
-            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 3; versionName '1.2' }
+            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 4; versionName '2.0' }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -75,9 +75,9 @@ jobs:
               double noon = 12 - LNG / 15 - eq;
               double asr = -Math.atan(1 / (1 + Math.tan(Math.abs(LAT - dec) * R))) / R;
               double[] h = {noon - angle(12, dec), noon + 1 / 60.0, noon + angle(asr, dec),
-                            noon + angle(.833, dec), noon + angle(12, dec)};
-              long[] t = new long[5];
-              for (int i = 0; i < 5; i++) t[i] = base + Math.round(h[i] * 60) * 60000;
+                            noon + angle(.833, dec) + 3 / 60.0, noon + angle(12, dec), noon - angle(.833, dec)};
+              long[] t = new long[6];
+              for (int i = 0; i < 6; i++) t[i] = base + Math.round(h[i] * 60) * 60000;
               return t;
             }
             static double angle(double a, double dec) {
@@ -132,19 +132,31 @@ jobs:
           cat > app/src/main/java/com/aly/prieres/Main.java <<'EOF'
           package com.aly.prieres;
           import android.app.*;
+          import android.content.Intent;
+          import android.net.Uri;
           import android.os.*;
           import android.graphics.drawable.GradientDrawable;
           import android.view.Gravity;
           import android.widget.*;
           import java.text.SimpleDateFormat;
+          import java.time.chrono.HijrahDate;
+          import java.time.temporal.ChronoField;
           import java.util.*;
           public class Main extends Activity {
             static final int BG = 0xFF0D1B2A, CARD = 0xFF172C42, ACTIVE = 0xFF2C4C6E,
-                GOLD = 0xFFE8C56B, WHITE = 0xFFE6EEF5;
+                GOLD = 0xFFE8C56B, WHITE = 0xFFE6EEF5, GREY = 0xFF93A8BA;
+            static final String[] MONTHS = {"Mouharram", "Safar", "Rabi al-awwal", "Rabi ath-thani",
+                "Joumada al-oula", "Joumada ath-thania", "Rajab", "Chaabane", "Ramadan", "Chawwal",
+                "Dhou al-qi'da", "Dhou al-hijja"};
+            CountDownTimer timer;
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
               if (Build.VERSION.SDK_INT >= 33)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+            }
+            @Override public void onPause() {
+              super.onPause();
+              if (timer != null) timer.cancel();
             }
             @Override public void onResume() {
               super.onResume();
@@ -162,34 +174,74 @@ jobs:
               } else when = t[next];
               LinearLayout page = new LinearLayout(this);
               page.setOrientation(LinearLayout.VERTICAL);
-              page.setPadding(dp(20), dp(24), dp(20), dp(24));
+              page.setPadding(dp(18), dp(16), dp(18), dp(16));
+              LinearLayout head = new LinearLayout(this);
+              head.setGravity(Gravity.CENTER_VERTICAL);
+              LinearLayout count = new LinearLayout(this);
+              count.setOrientation(LinearLayout.VERTICAL);
+              count.addView(text(Times.NAMES[next] + " dans", 20, GREY));
+              TextView big = text("", 46, GOLD);
+              count.addView(big);
+              head.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
               ImageView logo = new ImageView(this);
               logo.setImageResource(R.drawable.logo);
-              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(110), dp(110));
-              lp.gravity = Gravity.CENTER_HORIZONTAL;
-              page.addView(logo, lp);
-              page.addView(text("Sarrebruck", 30, WHITE));
-              page.addView(text(new SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(new Date()), 16, 0xFF93A8BA));
-              TextView top = text("Prochaine prière\n" + Times.NAMES[next] + "\n" + f.format(new Date(when)), 12, BG);
-              top.setGravity(Gravity.CENTER);
-              top.setPadding(dp(16), dp(8), dp(16), dp(8));
-              top.setBackground(box(GOLD));
-              page.addView(top, space(20));
+              GradientDrawable oval = new GradientDrawable();
+              oval.setShape(GradientDrawable.OVAL);
+              logo.setBackground(oval);
+              logo.setClipToOutline(true);
+              head.addView(logo, new LinearLayout.LayoutParams(dp(72), dp(72)));
+              page.addView(head);
+              HijrahDate h = HijrahDate.now();
+              String hijri = h.get(ChronoField.DAY_OF_MONTH) + " "
+                  + MONTHS[h.get(ChronoField.MONTH_OF_YEAR) - 1] + " " + h.get(ChronoField.YEAR);
+              page.addView(text("Sarrebruck", 22, WHITE), space(10));
+              page.addView(text(hijri + "  |  "
+                  + new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(new Date()), 15, GREY));
               for (int k = 0; k < 5; k++) {
-                LinearLayout row = new LinearLayout(this);
-                row.setPadding(dp(20), dp(16), dp(20), dp(16));
-                row.setBackground(box(k == next ? ACTIVE : CARD));
-                row.addView(text(Times.NAMES[k], 22, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
-                row.addView(text(f.format(new Date(t[k])), 22, k == next ? GOLD : WHITE));
-                page.addView(row, space(10));
+                if (k == 1) page.addView(row("Chourouk", f.format(new Date(t[5])), false), space(8));
+                page.addView(row(Times.NAMES[k], f.format(new Date(t[k])), k == next), space(8));
               }
-             final String nom = Times.NAMES[next]; new CountDownTimer(when - now, 1000) { public void onTick(long ms) { long sec = ms / 1000; top.setText(nom + " dan " + String.format("%02d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60) + "à " + f.format(new Date(when))); } public void onFinish() { recreate(); } }.start();LinearLayout bar = new LinearLayout(this); String[][] links = {{"Coran", "https://quran.com/fr"}, {"Douas", "https://risala.prh.gov.sa/storage/contents/1465/fr_hisnul_muslim.pdf"}, {"Hadiths", "https://sunnah.com/nawawi40"}}; for (String[] l : links) { TextView btn = text(l[0], 18, GOLD); btn.setGravity(Gravity.CENTER); btn.setPadding(0, dp(16), 0, dp(16)); btn.setBackground(box(CARD)); btn.setOnClickListener(x -> startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(l[1])))); LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1); bp.setMargins(dp(4), 0, dp(4), 0); bar.addView(btn, bp); } page.addView(bar, space(16)); ScrollView s = new ScrollView(this);
+              TextView jumua = text("Jumu'a  12:30 | 13:30", 18, WHITE);
+              jumua.setGravity(Gravity.CENTER);
+              page.addView(jumua, space(14));
+              LinearLayout bar = new LinearLayout(this);
+              String[][] links = {{"Coran", "https://quran.com/fr"},
+                  {"Douas", "https://risala.prh.gov.sa/storage/contents/1465/fr_hisnul_muslim.pdf"},
+                  {"Hadiths", "https://sunnah.com/nawawi40"}};
+              for (String[] l : links) {
+                TextView btn = text(l[0], 18, GOLD);
+                btn.setGravity(Gravity.CENTER);
+                btn.setPadding(0, dp(14), 0, dp(14));
+                btn.setBackground(box(CARD));
+                btn.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(l[1]))));
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1);
+                bp.setMargins(dp(4), 0, dp(4), 0);
+                bar.addView(btn, bp);
+              }
+              page.addView(bar, space(14));
+              ScrollView s = new ScrollView(this);
               s.setBackgroundColor(BG);
               s.addView(page);
               getWindow().setStatusBarColor(BG);
               getWindow().setNavigationBarColor(BG);
               setContentView(s);
+              if (timer != null) timer.cancel();
+              timer = new CountDownTimer(when - now, 1000) {
+                public void onTick(long ms) {
+                  long sec = ms / 1000;
+                  big.setText(String.format("%02d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60));
+                }
+                public void onFinish() { recreate(); }
+              }.start();
               Alarm.schedule(this);
+            }
+            LinearLayout row(String name, String time, boolean on) {
+              LinearLayout r = new LinearLayout(this);
+              r.setPadding(dp(18), dp(12), dp(18), dp(12));
+              r.setBackground(box(on ? ACTIVE : CARD));
+              r.addView(text(name, 20, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+              r.addView(text(time, 20, on ? GOLD : WHITE));
+              return r;
             }
             int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
             TextView text(String s, int size, int color) {
@@ -202,7 +254,7 @@ jobs:
             GradientDrawable box(int color) {
               GradientDrawable g = new GradientDrawable();
               g.setColor(color);
-              g.setCornerRadius(dp(18));
+              g.setCornerRadius(dp(16));
               return g;
             }
             LinearLayout.LayoutParams space(int top) {
