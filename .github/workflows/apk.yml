@@ -1,4 +1,3 @@
-
 name: APK
 on: [push, workflow_dispatch]
 jobs:
@@ -26,7 +25,7 @@ jobs:
           android {
             namespace 'com.aly.prieres'
             compileSdk 34
-            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 4; versionName '2.0' }
+            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 5; versionName '2.1' }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -74,8 +73,11 @@ jobs:
               double eq = (((q / 15 - ra) % 24) + 36) % 24 - 12;
               double noon = 12 - LNG / 15 - eq;
               double asr = -Math.atan(1 / (1 + Math.tan(Math.abs(LAT - dec) * R))) / R;
-              double[] h = {noon - angle(12, dec), noon + 1 / 60.0, noon + angle(asr, dec),
-                            noon + angle(.833, dec) + 3 / 60.0, noon + angle(12, dec), noon - angle(.833, dec)};
+              double rise = noon - angle(.833, dec), set = noon + angle(.833, dec);
+              double fajr = noon - angle(18, dec), min = rise - 18 / 60.0 * (24 - (set - rise));
+              if (!(fajr > min)) fajr = min;
+              double[] h = {fajr, noon + 1 / 60.0, noon + angle(asr, dec),
+                            set + 3 / 60.0, noon + angle(12, dec), rise};
               long[] t = new long[6];
               for (int i = 0; i < 6; i++) t[i] = base + Math.round(h[i] * 60) * 60000;
               return t;
@@ -139,7 +141,9 @@ jobs:
           import android.view.Gravity;
           import android.widget.*;
           import java.text.SimpleDateFormat;
+          import java.time.LocalDate;
           import java.time.chrono.HijrahDate;
+          import java.time.format.DateTimeFormatter;
           import java.time.temporal.ChronoField;
           import java.util.*;
           public class Main extends Activity {
@@ -148,124 +152,5 @@ jobs:
             static final String[] MONTHS = {"Mouharram", "Safar", "Rabi al-awwal", "Rabi ath-thani",
                 "Joumada al-oula", "Joumada ath-thania", "Rajab", "Chaabane", "Ramadan", "Chawwal",
                 "Dhou al-qi'da", "Dhou al-hijja"};
+            final SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.FRANCE);
             CountDownTimer timer;
-            @Override public void onCreate(Bundle b) {
-              super.onCreate(b);
-              if (Build.VERSION.SDK_INT >= 33)
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-            }
-            @Override public void onPause() {
-              super.onPause();
-              if (timer != null) timer.cancel();
-            }
-            @Override public void onResume() {
-              super.onResume();
-              SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.FRANCE);
-              long now = System.currentTimeMillis();
-              long[] t = Times.of(Calendar.getInstance());
-              int next = -1;
-              for (int k = 0; k < 5; k++) if (t[k] > now) { next = k; break; }
-              long when;
-              if (next < 0) {
-                Calendar d = Calendar.getInstance();
-                d.add(Calendar.DATE, 1);
-                next = 0;
-                when = Times.of(d)[0];
-              } else when = t[next];
-              LinearLayout page = new LinearLayout(this);
-              page.setOrientation(LinearLayout.VERTICAL);
-              page.setPadding(dp(18), dp(16), dp(18), dp(16));
-              LinearLayout head = new LinearLayout(this);
-              head.setGravity(Gravity.CENTER_VERTICAL);
-              LinearLayout count = new LinearLayout(this);
-              count.setOrientation(LinearLayout.VERTICAL);
-              count.addView(text(Times.NAMES[next] + " dans", 20, GREY));
-              TextView big = text("", 46, GOLD);
-              count.addView(big);
-              head.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
-              ImageView logo = new ImageView(this);
-              logo.setImageResource(R.drawable.logo);
-              GradientDrawable oval = new GradientDrawable();
-              oval.setShape(GradientDrawable.OVAL);
-              logo.setBackground(oval);
-              logo.setClipToOutline(true);
-              head.addView(logo, new LinearLayout.LayoutParams(dp(72), dp(72)));
-              page.addView(head);
-              HijrahDate h = HijrahDate.now();
-              String hijri = h.get(ChronoField.DAY_OF_MONTH) + " "
-                  + MONTHS[h.get(ChronoField.MONTH_OF_YEAR) - 1] + " " + h.get(ChronoField.YEAR);
-              page.addView(text("Sarrebruck", 22, WHITE), space(10));
-              page.addView(text(hijri + "  |  "
-                  + new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(new Date()), 15, GREY));
-              LinearLayout tabs = new LinearLayout(this); for (String name : new String[]{"Prières", "Calendrier", "À venir"}) { TextView tab = text(name, 17, name.equals("Prières") ? GOLD : WHITE); tab.setGravity(Gravity.CENTER); tab.setPadding(0, dp(10), 0, dp(10)); tab.setBackground(box(name.equals("Prières") ? ACTIVE : CARD)); tab.setOnClickListener(view -> { if (name.equals("Prières")) return; StringBuilder msg = new StringBuilder(); if (name.equals("Calendrier")) { msg.append("Fajr, Dhuhr, Asr, Maghrib, Isha\n\n"); Calendar cal = Calendar.getInstance(); for (int i = 0; i < 30; i++) { long[] tt = Times.of(cal); msg.append(new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(cal.getTime())).append("\n"); for (int j = 0; j < 5; j++) msg.append(f.format(new Date(tt[j]))).append("  "); msg.append("\n\n"); cal.add(Calendar.DATE, 1); } } else { for (int i = 0; i < 400; i++) { java.time.LocalDate day = java.time.LocalDate.now().plusDays(i); HijrahDate hd = HijrahDate.from(day); int code = hd.get(ChronoField.MONTH_OF_YEAR) * 100 + hd.get(ChronoField.DAY_OF_MONTH); String ev = code == 901 ? "Début du Ramadan" : code == 1001 ? "Aïd al-Fitr" : code == 1209 ? "Jour d'Arafat" : code == 1210 ? "Aïd al-Adha" : code == 101 ? "Nouvel an hégirien" : null; if (ev != null) msg.append(ev).append("\n").append(day.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRANCE))).append("\n\n"); } msg.append("Dates indicatives, à confirmer par la mosquée."); } new AlertDialog.Builder(this).setTitle(name).setMessage(msg).setPositiveButton("OK", null).show(); }); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1); tp.setMargins(dp(3), 0, dp(3), 0); tabs.addView(tab, tp); } page.addView(tabs, space(10));for (int k = 0; k < 5; k++) {
-                if (k == 1) page.addView(row("Chourouk", f.format(new Date(t[5])), false), space(8));
-                page.addView(row(Times.NAMES[k], f.format(new Date(t[k])), k == next), space(8));
-              }
-              TextView jumua = text("Jumu'a  12:30 | 13:30", 18, WHITE);
-              jumua.setGravity(Gravity.CENTER);
-              page.addView(jumua, space(14));
-              LinearLayout bar = new LinearLayout(this);
-              String[][] links = {{"Coran", "https://quran.com/fr"},
-                  {"Douas", "https://risala.prh.gov.sa/storage/contents/1465/fr_hisnul_muslim.pdf"},
-                  {"Hadiths", "https://sunnah.com/nawawi40"}};
-              for (String[] l : links) {
-                TextView btn = text(l[0], 18, GOLD);
-                btn.setGravity(Gravity.CENTER);
-                btn.setPadding(0, dp(14), 0, dp(14));
-                btn.setBackground(box(CARD));
-                btn.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(l[1]))));
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1);
-                bp.setMargins(dp(4), 0, dp(4), 0);
-                bar.addView(btn, bp);
-              }
-              page.addView(bar, space(14));
-              ScrollView s = new ScrollView(this);
-              s.setBackgroundColor(BG);
-              s.addView(page);
-              getWindow().setStatusBarColor(BG);
-              getWindow().setNavigationBarColor(BG);
-              setContentView(s);
-              if (timer != null) timer.cancel();
-              timer = new CountDownTimer(when - now, 1000) {
-                public void onTick(long ms) {
-                  long sec = ms / 1000;
-                  big.setText(String.format("%02d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60));
-                }
-                public void onFinish() { recreate(); }
-              }.start();
-              Alarm.schedule(this);
-            }
-            LinearLayout row(String name, String time, boolean on) {
-              LinearLayout r = new LinearLayout(this);
-              r.setPadding(dp(18), dp(12), dp(18), dp(12));
-              r.setBackground(box(on ? ACTIVE : CARD));
-              r.addView(text(name, 20, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
-              r.addView(text(time, 20, on ? GOLD : WHITE));
-              return r;
-            }
-            int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-            TextView text(String s, int size, int color) {
-              TextView v = new TextView(this);
-              v.setText(s);
-              v.setTextSize(size);
-              v.setTextColor(color);
-              return v;
-            }
-            GradientDrawable box(int color) {
-              GradientDrawable g = new GradientDrawable();
-              g.setColor(color);
-              g.setCornerRadius(dp(16));
-              return g;
-            }
-            LinearLayout.LayoutParams space(int top) {
-              LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-              p.topMargin = dp(top);
-              return p;
-            }
-          }
-          EOF
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prieres-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
