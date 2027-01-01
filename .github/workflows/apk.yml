@@ -96,7 +96,7 @@ jobs:
           public class Alarm extends BroadcastReceiver {
             @Override public void onReceive(Context c, Intent i) {
               String name = i.getStringExtra("name");
-              if (name != null) {
+              if (name != null && c.getSharedPreferences("p", 0).getBoolean(name, true) {
                 NotificationManager m = c.getSystemService(NotificationManager.class);
                 NotificationChannel ch = new NotificationChannel("p", "Prières", NotificationManager.IMPORTANCE_HIGH);
                 ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
