@@ -25,7 +25,7 @@ jobs:
           android {
             namespace 'com.aly.prieres'
             compileSdk 34
-            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 5; versionName '2.1' }
+            defaultConfig { applicationId 'com.aly.prieres'; minSdk 26; targetSdk 34; versionCode 6; versionName '2.2' }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -96,7 +96,7 @@ jobs:
           public class Alarm extends BroadcastReceiver {
             @Override public void onReceive(Context c, Intent i) {
               String name = i.getStringExtra("name");
-              if (name != null && c.getSharedPreferences("p", 0).getBoolean(name, true) {
+              if (name != null && c.getSharedPreferences("p", 0).getBoolean(name, true)) {
                 NotificationManager m = c.getSystemService(NotificationManager.class);
                 NotificationChannel ch = new NotificationChannel("p", "Prières", NotificationManager.IMPORTANCE_HIGH);
                 ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
@@ -135,10 +135,16 @@ jobs:
           package com.aly.prieres;
           import android.app.*;
           import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.hardware.Sensor;
+          import android.hardware.SensorEvent;
+          import android.hardware.SensorEventListener;
+          import android.hardware.SensorManager;
           import android.net.Uri;
           import android.os.*;
           import android.graphics.drawable.GradientDrawable;
           import android.view.Gravity;
+          import android.view.View;
           import android.widget.*;
           import java.text.SimpleDateFormat;
           import java.time.LocalDate;
@@ -225,7 +231,10 @@ jobs:
                 btn.setOnClickListener(x -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(l[1]))));
                 bar.addView(btn, part());
               }
-              TextView qb = button("Qibla", GOLD, CARD); qb.setOnClickListener(x -> { android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE); TextView arrow = text("↑", 150, GOLD); arrow.setGravity(Gravity.CENTER); TextView tip = text("Posez le téléphone à plat. La flèche indique la Qibla (sud-est).", 16, WHITE); tip.setGravity(Gravity.CENTER); tip.setPadding(dp(16), dp(8), dp(16), dp(8)); arrow.setText("🕋\n▲"); arrow.setTextSize(56); GradientDrawable ring = new GradientDrawable(); ring.setShape(GradientDrawable.OVAL); ring.setColor(CARD); ring.setStroke(dp(8), GOLD); arrow.setBackground(ring); LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(260), dp(260)); rp.gravity = Gravity.CENTER_HORIZONTAL; arrow.setLayoutParams(rp);LinearLayout q = column(); q.addView(tip); q.addView(arrow); android.hardware.SensorEventListener ear = new android.hardware.SensorEventListener() { public void onSensorChanged(android.hardware.SensorEvent ev) { float[] m = new float[9], o = new float[3]; android.hardware.SensorManager.getRotationMatrixFromVector(m, ev.values); android.hardware.SensorManager.getOrientation(m, o); arrow.setRotation((float) (122 - Math.toDegrees(o[0]))); } public void onAccuracyChanged(android.hardware.Sensor sn, int a) {} }; sm.registerListener(ear, sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR), android.hardware.SensorManager.SENSOR_DELAY_UI); new AlertDialog.Builder(this).setTitle("Qibla").setView(q).setPositiveButton("OK", null).setOnDismissListener(dl -> sm.unregisterListener(ear)).show(); }); bar.addView(qb, part());page.addView(bar, space(14));
+              TextView qb = button("Qibla", GOLD, CARD);
+              qb.setOnClickListener(x -> qibla());
+              bar.addView(qb, part());
+              page.addView(bar, space(14));
               ScrollView s = new ScrollView(this);
               s.setBackgroundColor(BG);
               s.addView(page);
@@ -241,6 +250,36 @@ jobs:
                 public void onFinish() { recreate(); }
               }.start();
               Alarm.schedule(this);
+            }
+            void qibla() {
+              SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+              TextView arrow = text("🕋\n▲", 56, GOLD);
+              arrow.setGravity(Gravity.CENTER);
+              GradientDrawable ring = new GradientDrawable();
+              ring.setShape(GradientDrawable.OVAL);
+              ring.setColor(CARD);
+              ring.setStroke(dp(8), GOLD);
+              arrow.setBackground(ring);
+              TextView tip = text("Posez le téléphone à plat. Quand la Kaaba est en haut, vous êtes face à la Qibla.", 16, WHITE);
+              tip.setGravity(Gravity.CENTER);
+              tip.setPadding(dp(16), dp(8), dp(16), dp(12));
+              LinearLayout box = column();
+              box.addView(tip);
+              LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(260), dp(260));
+              rp.gravity = Gravity.CENTER_HORIZONTAL;
+              box.addView(arrow, rp);
+              SensorEventListener ear = new SensorEventListener() {
+                public void onSensorChanged(SensorEvent ev) {
+                  float[] m = new float[9], o = new float[3];
+                  SensorManager.getRotationMatrixFromVector(m, ev.values);
+                  SensorManager.getOrientation(m, o);
+                  arrow.setRotation((float) (122 - Math.toDegrees(o[0])));
+                }
+                public void onAccuracyChanged(Sensor sn, int a) {}
+              };
+              sm.registerListener(ear, sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR), SensorManager.SENSOR_DELAY_UI);
+              new AlertDialog.Builder(this).setTitle("Qibla").setView(box).setPositiveButton("OK", null)
+                  .setOnDismissListener(dl -> sm.unregisterListener(ear)).show();
             }
             void calendar() {
               LinearLayout col = column();
@@ -284,11 +323,22 @@ jobs:
             }
             LinearLayout row(String name, String time, boolean on) {
               LinearLayout r = new LinearLayout(this);
-              r.setPadding(dp(18), dp(12), dp(18), dp(12));
+              r.setGravity(Gravity.CENTER_VERTICAL);
+              r.setPadding(dp(18), dp(12), dp(14), dp(12));
               r.setBackground(box(on ? ACTIVE : CARD));
               r.addView(text(name, 20, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
               r.addView(text(time, 20, on ? GOLD : WHITE));
-                return r;
+              SharedPreferences sp = getSharedPreferences("p", 0);
+              TextView bell = text(sp.getBoolean(name, true) ? "🔔" : "🔕", 20, WHITE);
+              bell.setPadding(dp(14), 0, 0, 0);
+              if (name.equals("Chourouk")) bell.setVisibility(View.INVISIBLE);
+              bell.setOnClickListener(v -> {
+                boolean val = !sp.getBoolean(name, true);
+                sp.edit().putBoolean(name, val).apply();
+                bell.setText(val ? "🔔" : "🔕");
+              });
+              r.addView(bell);
+              return r;
             }
             TextView button(String s, int color, int back) {
               TextView v = text(s, 17, color);
