@@ -337,7 +337,7 @@ jobs:
                 sp.edit().putBoolean(name, val).apply();
                 bell.setText(val ? "🔔" : "🔕");
               });
-              r.addView(bell);
+              bell.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Notification : " + name).setItems(new String[]{"🔕 Silencieux", "🔔 Par défaut", "🔕 Toutes silencieuses", "🔔 Toutes par défaut"}, (dg, i) -> { boolean val = i % 2 == 1; SharedPreferences.Editor ed = sp.edit(); if (i < 2) ed.putBoolean(name, val); else for (String n : Times.NAMES) ed.putBoolean(n, val); ed.apply(); recreate(); }).show());r.addView(bell);
               return r;
             }
             TextView button(String s, int color, int back) {
