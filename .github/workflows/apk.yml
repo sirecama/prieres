@@ -288,7 +288,7 @@ jobs:
               r.setBackground(box(on ? ACTIVE : CARD));
               r.addView(text(name, 20, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
               r.addView(text(time, 20, on ? GOLD : WHITE));
-              return r;
+              name != null && c.getSharedPreferences("p", 0).getBoolean(name, true)return r;
             }
             TextView button(String s, int color, int back) {
               TextView v = text(s, 17, color);
