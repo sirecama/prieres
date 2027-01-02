@@ -43,3 +43,5 @@ import os
 os.makedirs("app/src/main/res/values", exist_ok=True)
 open("app/src/main/res/values/styles.xml", "w").write('<resources><style name="Cal" parent="@android:style/Theme.Material"><item name="android:colorControlActivated">#3D6FA5</item><item name="android:textColorPrimaryInverse">#FFFFFF</item></style></resources>')
 patch("Main.java", "new CalendarView(this)", "new CalendarView(new android.view.ContextThemeWrapper(this, R.style.Cal))")
+patch("Main.java", "button(l[0], GOLD, CARD)", 'button((l[0].equals("Coran") ? "📖" : l[0].equals("Douas") ? "🤲" : "📜") + (char) 10 + l[0], GOLD, CARD)')
+patch("Main.java", 'button("Qibla", GOLD, CARD)', 'button("🕋" + (char) 10 + "Qibla", GOLD, CARD)')
