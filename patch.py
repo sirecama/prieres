@@ -45,3 +45,76 @@ open("app/src/main/res/values/styles.xml", "w").write('<resources><style name="C
 patch("Main.java", "new CalendarView(this)", "new CalendarView(new android.view.ContextThemeWrapper(this, R.style.Cal))")
 patch("Main.java", "button(l[0], GOLD, CARD)", 'button((l[0].equals("Coran") ? "📖" : l[0].equals("Douas") ? "🤲" : "📜") + (char) 10 + l[0], GOLD, CARD)')
 patch("Main.java", 'button("Qibla", GOLD, CARD)', 'button("🕋" + (char) 10 + "Qibla", GOLD, CARD)')
+import re, json
+base = "app/src/main/java/com/aly/prieres/"
+rows = [
+ ("Prières","Gebete","Prayers","الصلوات"), ("Calendrier","Kalender","Calendar","التقويم"),
+ ("À venir","Demnächst","Upcoming","القادم"), (" dans"," in"," in"," بعد"),
+ ("Fajr","Fadschr","Fajr","الفجر"), ("Chourouk","Sonnenaufgang","Sunrise","الشروق"),
+ ("Dhuhr","Dhuhr","Dhuhr","الظهر"), ("Asr","Asr","Asr","العصر"),
+ ("Maghrib","Maghrib","Maghrib","المغرب"), ("Isha","Ischa","Isha","العشاء"),
+ ("Coran","Koran","Quran","القرآن"), ("Douas","Bittgebete","Duas","الأدعية"),
+ ("Hadiths","Hadithe","Hadiths","الأحاديث"), ("Qibla","Qibla","Qibla","القبلة"),
+ ("Jumu'a","Freitagsgebet","Jumu'ah","الجمعة"), ("Sarrebruck","Saarbrücken","Saarbrücken","ساربروكن"),
+ ("Choisir une ville","Stadt wählen","Choose a city","اختر مدينة"),
+ ("Ville, pays","Stadt, Land","City, country","المدينة، البلد"),
+ ("Annuler","Abbrechen","Cancel","إلغاء"),
+ ("Ville introuvable, vérifiez Internet","Stadt nicht gefunden, Internet prüfen","City not found, check Internet","المدينة غير موجودة، تحقق من الإنترنت"),
+ ("Notification : ","Benachrichtigung: ","Notification: ","الإشعار: "),
+ ("Toutes silencieuses","Alle stumm","All silent","كلها صامتة"),
+ ("Toutes par défaut","Alle Standard","All default","كلها افتراضية"),
+ ("Silencieux","Stumm","Silent","صامت"), ("Par défaut","Standard","Default","افتراضي"),
+ ("C'est l'heure de ","Es ist Zeit für ","It is time for ","حان وقت "),
+ ("Posez le téléphone à plat. Quand la Kaaba est en haut, vous êtes face à la Qibla.","Handy flach halten. Ist die Kaaba oben, stehen Sie zur Qibla.","Hold the phone flat. When the Kaaba is on top, you face the Qibla.","ضع الهاتف أفقياً. عندما تكون الكعبة في الأعلى فأنت باتجاه القبلة."),
+ ("Début du Ramadan","Beginn des Ramadan","Start of Ramadan","بداية رمضان"),
+ ("Aïd al-Fitr","Eid al-Fitr","Eid al-Fitr","عيد الفطر"), ("Aïd al-Adha","Eid al-Adha","Eid al-Adha","عيد الأضحى"),
+ ("Jour d'Arafat","Tag von Arafat","Day of Arafah","يوم عرفة"),
+ ("Nouvel an hégirien","Islamisches Neujahr","Islamic New Year","رأس السنة الهجرية"),
+ ("Dates indicatives, à confirmer par la mosquée.","Daten ohne Gewähr, bitte mit der Moschee prüfen.","Dates are estimates, check with your mosque.","تواريخ تقريبية، يرجى التأكد من المسجد."),
+ ("Rajab","Radschab","Rajab","رجب"), ("Chaabane","Schaban","Shaban","شعبان"),
+ ("Ramadan","Ramadan","Ramadan","رمضان"), ("Chawwal","Schawwal","Shawwal","شوال"),
+]
+rows.sort(key=lambda r: len(r[0]), reverse=True)
+table = ",".join("{" + ",".join(json.dumps(x, ensure_ascii=False) for x in r) + "}" for r in rows)
+java = '''package com.aly.prieres;
+import java.util.Locale;
+class Lang {
+  static String code = "fr";
+  static final String[][] T = {TABLE};
+  static void load(android.content.Context c) { code = c.getSharedPreferences("p", 0).getString("lang", "fr"); }
+  static String tr(String s) {
+    int col = code.equals("de") ? 1 : code.equals("en") ? 2 : code.equals("ar") ? 3 : 0;
+    if (col > 0) for (String[] r : T) s = s.replace(r[0], r[col]);
+    return s;
+  }
+  static Locale locale() {
+    return code.equals("de") ? Locale.GERMANY : code.equals("en") ? Locale.UK : code.equals("ar") ? new Locale("ar") : Locale.FRANCE;
+  }
+}
+'''.replace("TABLE", table)
+open(base + "Lang.java", "w", encoding="utf-8").write(java)
+
+def rep(file, old, new):
+    s = open(base + file, encoding="utf-8").read().replace(old, new)
+    open(base + file, "w", encoding="utf-8").write(s)
+
+s = open(base + "Main.java", encoding="utf-8").read()
+s = re.sub(r'setTitle\(("[^"]*")\)', r'setTitle(Lang.tr(\1))', s)
+open(base + "Main.java", "w", encoding="utf-8").write(s)
+rep("Main.java", 'setTitle("Notification : " + name)', 'setTitle(Lang.tr("Notification : " + name))')
+for w in ["🔕 Silencieux", "🔔 Par défaut", "🔕 Toutes silencieuses", "🔔 Toutes par défaut"]:
+    rep("Main.java", '"' + w + '",', 'Lang.tr("' + w + '"),')
+    rep("Main.java", '"' + w + '"}', 'Lang.tr("' + w + '")}')
+rep("Main.java", 'setNegativeButton("Annuler",', 'setNegativeButton(Lang.tr("Annuler"),')
+rep("Main.java", 'in.setHint("Ville, pays");', 'in.setHint(Lang.tr("Ville, pays"));')
+rep("Main.java", '"Ville introuvable, vérifiez Internet"', 'Lang.tr("Ville introuvable, vérifiez Internet")')
+rep("Main.java", "setMessage(msg)", "setMessage(Lang.tr(msg.toString()))")
+rep("Main.java", "info.setText(day(Calendar.getInstance()));", "info.setText(Lang.tr(day(Calendar.getInstance())));")
+rep("Main.java", "info.setText(day(c));", "info.setText(Lang.tr(day(c)));")
+rep("Main.java", "v.setText(s);", "v.setText(Lang.tr(s));")
+rep("Main.java", 'new SimpleDateFormat("EEE d MMM", Locale.FRANCE)', 'new SimpleDateFormat("EEE d MMM", Lang.locale())')
+rep("Main.java", 'ofPattern("d MMMM yyyy", Locale.FRANCE)', 'ofPattern("d MMMM yyyy", Lang.locale())')
+rep("Main.java", "Times.load(this);", "Times.load(this); Lang.load(this);")
+rep("Main.java", "page.addView(pv, space(10));", 'page.addView(pv, space(10)); TextView lg = text("🌐 Français | العربية | Deutsch | English", 14, GOLD); lg.setPadding(0, dp(6), 0, dp(6)); lg.setOnClickListener(x -> new AlertDialog.Builder(this).setItems(new String[]{"Français", "العربية", "Deutsch", "English"}, (dg, i) -> { getSharedPreferences("p", 0).edit().putString("lang", new String[]{"fr", "ar", "de", "en"}[i]).apply(); recreate(); }).show()); page.addView(lg);')
+rep("Alarm.java", 'String name = i.getStringExtra("name");', 'Lang.load(c); String name = i.getStringExtra("name");')
+rep("Alarm.java", '.setContentTitle("C\'est l\'heure de " + name)', '.setContentTitle(Lang.tr("C\'est l\'heure de " + name))')
