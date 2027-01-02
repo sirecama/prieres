@@ -126,3 +126,20 @@ rep("Main.java", 'ofPattern("d MMMM yyyy", Locale.FRANCE)', 'ofPattern("d MMMM y
 rep("Alarm.java", 'String name = i.getStringExtra("name");', 'Lang.load(c); String name = i.getStringExtra("name");')
 rep("Alarm.java", '.setContentTitle("C\'est l\'heure de " + name)', '.setContentTitle(Lang.tr("C\'est l\'heure de " + name))')
 patch("Main.java", "page.addView(tabs, space(10));", 'int jours = 0; LocalDate jd = LocalDate.now(); while (HijrahDate.from(jd).get(ChronoField.MONTH_OF_YEAR) != 9) { jd = jd.plusDays(1); jours++; } TextView rm = text(jours > 0 ? "🌙 Ramadan  J-" + jours : "🌙 Ramadan " + h.get(ChronoField.DAY_OF_MONTH) + "  |  Fajr " + f.format(new Date(t[0])) + "  |  Iftar " + f.format(new Date(t[3])), 17, GOLD); rm.setGravity(Gravity.CENTER); rm.setPadding(dp(8), dp(10), dp(8), dp(10)); rm.setBackground(box(CARD)); page.addView(rm, space(10)); page.addView(tabs, space(10));')
+patch("Main.java", "page.addView(rm, space(10));", "rm.setOnClickListener(x -> ramadan()); page.addView(rm, space(10));")
+patch("Main.java", "void qibla() {", '''void ramadan() {
+  LocalDate d = LocalDate.now();
+  while (HijrahDate.from(d).get(ChronoField.MONTH_OF_YEAR) != 9) d = d.plusDays(1);
+  while (HijrahDate.from(d.minusDays(1)).get(ChronoField.MONTH_OF_YEAR) == 9) d = d.minusDays(1);
+  StringBuilder msg = new StringBuilder();
+  for (int n = 1; HijrahDate.from(d).get(ChronoField.MONTH_OF_YEAR) == 9; n++, d = d.plusDays(1)) {
+    Calendar c = Calendar.getInstance();
+    c.set(d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth(), 12, 0);
+    long[] t = Times.of(c);
+    msg.append(n).append(". ").append(d.format(DateTimeFormatter.ofPattern("EEE d MMM", Lang.locale())))
+       .append(" : Fajr ").append(f.format(new Date(t[0])))
+       .append("  Iftar ").append(f.format(new Date(t[3]))).append((char) 10);
+  }
+  new AlertDialog.Builder(this).setTitle("🌙 Ramadan").setMessage(Lang.tr(msg.toString())).setPositiveButton("OK", null).show();
+}
+void qibla() {''')
