@@ -153,3 +153,12 @@ for old, new in [
     ("setTextSize(30)", "setTextSize(25)"),
 ]:
     rep("Main.java", old, new)
+rep("Main.java", ", false), space(4));", ", false), flex(4));")
+rep("Main.java", "k == next), space(4));", "k == next), flex(4));")
+rep("Main.java", "s.setBackgroundColor(BG);", "s.setFillViewport(true); s.setBackgroundColor(BG);")
+patch("Main.java", "void qibla() {", '''LinearLayout.LayoutParams flex(int top) {
+  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2, 1);
+  p.topMargin = dp(top);
+  return p;
+}
+void qibla() {''')
