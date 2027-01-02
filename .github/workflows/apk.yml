@@ -378,7 +378,7 @@ jobs:
             }
           }
           EOF
-      - run: gradle assembleDebug
+      - run: python3 patch.py && gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: prieres-apk
