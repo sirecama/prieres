@@ -157,3 +157,80 @@ ramadan_texts = {
     }
 }
 # ===== FIN MODE RAMADAN =====
+# ===== BOUTON RAMADAN =====
+
+from pathlib import Path
+
+main_file = Path(base) / "Main.java"
+source = main_file.read_text(encoding="utf-8")
+
+ramadan_code = '''
+android.widget.Button ramadanBtn =
+    new android.widget.Button(this);
+
+ramadanBtn.setText("🌙 Ramadan");
+
+ramadanBtn.setTextColor(
+    android.graphics.Color.rgb(230, 190, 100)
+);
+
+ramadanBtn.setBackgroundTintList(
+    android.content.res.ColorStateList.valueOf(
+        android.graphics.Color.rgb(42, 76, 108)
+    )
+);
+
+ramadanBtn.setOnClickListener(v -> {
+
+    android.widget.LinearLayout layout =
+        new android.widget.LinearLayout(v.getContext());
+
+    layout.setOrientation(1);
+    layout.setPadding(40, 30, 40, 30);
+
+    String[] labels = {
+        "🌅 Imsak",
+        "🌇 Iftar",
+        "⏳ Compte à rebours",
+        "📅 Calendrier Ramadan",
+        "🤲 Invocations"
+    };
+
+    for (String label : labels) {
+        android.widget.TextView text =
+            new android.widget.TextView(v.getContext());
+
+        text.setText(label);
+        text.setTextSize(20);
+        text.setPadding(10, 20, 10, 20);
+
+        layout.addView(text);
+    }
+
+    new android.app.AlertDialog.Builder(v.getContext())
+        .setTitle("🌙 Ramadan Mubarak")
+        .setView(layout)
+        .setPositiveButton("Fermer", null)
+        .show();
+});
+
+bar.addView(ramadanBtn, part());
+'''
+
+target = "bar.addView(btn, part());"
+
+if "ramadanBtn" not in source:
+    if target in source:
+        source = source.replace(
+            target,
+            target + "\n" + ramadan_code,
+            1
+        )
+        main_file.write_text(source, encoding="utf-8")
+        print("Bouton Ramadan ajouté !")
+    else:
+        print("ERREUR : emplacement du bouton introuvable")
+else:
+    print("Bouton Ramadan déjà présent")
+
+# ===== FIN BOUTON RAMADAN =====
