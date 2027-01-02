@@ -234,3 +234,150 @@ else:
     print("Bouton Ramadan déjà présent")
 
 # ===== FIN BOUTON RAMADAN =====
+# ===== RAMADAN : HORAIRES ET COMPTE A REBOURS =====
+
+from pathlib import Path
+
+f = Path(base) / "Main.java"
+s = f.read_text(encoding="utf-8")
+
+old = '''    String[] labels = {
+        "🌅 Imsak",
+        "🌇 Iftar",
+        "⏳ Compte à rebours",
+        "📅 Calendrier Ramadan",
+        "🤲 Invocations"
+    };'''
+
+new = '''    String fajrTime = "--:--";
+    String maghribTime = "--:--";
+
+    java.util.ArrayList<String> screenTexts =
+        new java.util.ArrayList<>();
+
+    java.util.ArrayList<android.view.View> pending =
+        new java.util.ArrayList<>();
+
+    pending.add(getWindow().getDecorView());
+
+    while (!pending.isEmpty()) {
+        android.view.View item =
+            pending.remove(pending.size() - 1);
+
+        if (item instanceof android.widget.TextView) {
+            String value = ((android.widget.TextView)item)
+                .getText().toString().trim();
+
+            if (!value.isEmpty()) screenTexts.add(value);
+        }
+
+        if (item instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group =
+                (android.view.ViewGroup)item;
+
+            for (int j = 0; j < group.getChildCount(); j++) {
+                pending.add(group.getChildAt(j));
+            }
+        }
+    }
+
+    java.util.regex.Pattern timePattern =
+        java.util.regex.Pattern.compile(
+            "(?<?![0-9]"
+        );
+
+    for (int j = 0; j < screenTexts.size(); j++) {
+        String value = screenTexts.get(j);
+        String lower = value.toLowerCase(java.util.Locale.ROOT);
+
+        boolean fajr = lower.contains("fajr");
+        boolean maghrib = lower.contains("maghrib");
+
+        if (!fajr && !maghrib) continue;
+
+        String candidate = value;
+
+        if (j + 1 < screenTexts.size()) {
+            candidate += " " + screenTexts.get(j + 1);
+        }
+
+        java.util.regex.Matcher match =
+            timePattern.matcher(candidate);
+
+        if (match.find()) {
+            if (fajr) fajrTime = match.group();
+            if (maghrib) maghribTime = match.group();
+        }
+    }
+
+    String countdown = "Horaire indisponible";
+
+    if (!maghribTime.equals("--:--")) {
+        try {
+            String[] parts = maghribTime.split(":");
+
+            java.util.Calendar now =
+                java.util.Calendar.getInstance();
+
+            java.util.Calendar target =
+                (java.util.Calendar) now.clone();
+
+            target.set(
+                java.util.Calendar.HOUR_OF_DAY,
+                Integer.parseInt(parts[0])
+            );
+
+            target.set(
+                java.util.Calendar.MINUTE,
+                Integer.parseInt(parts[1])
+            );
+
+            target.set(java.util.Calendar.SECOND, 0);
+            target.set(java.util.Calendar.MILLISECOND, 0);
+
+            if (!target.after(now)) {
+                target.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            }
+
+            long seconds =
+                (target.getTimeInMillis()
+                - now.getTimeInMillis()) / 1000;
+
+            countdown = String.format(
+                java.util.Locale.ROOT,
+                "%02d:%02d:%02d",
+                seconds / 3600,
+                (seconds % 3600) / 60,
+                seconds % 60
+            );
+
+        } catch (Exception e) {
+            countdown = "Indisponible";
+        }
+    }
+
+    String[] labels = {
+        "🌅 Fajr : " + fajrTime,
+        "🌇 Iftar : " + maghribTime,
+        "⏳ Prochain Maghrib : " + countdown,
+        "📅 Calendrier Ramadan",
+        "🤲 Invocations"
+    };'''
+
+if old in s:
+    s = s.replace(old, new, 1)
+
+    s = s.replace(
+        'text.setTextSize(20);',
+        'text.setTextSize(20);\\n'
+        '        text.setTextColor('
+        'android.graphics.Color.rgb(230,190,100));',
+        1
+    )
+
+    f.write_text(s, encoding="utf-8")
+    print("Ramadan : horaires ajoutés")
+else:
+    print("Ramadan : bloc introuvable, aucune modification")
+
+# ===== FIN =====
