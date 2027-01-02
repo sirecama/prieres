@@ -143,3 +143,13 @@ patch("Main.java", "void qibla() {", '''void ramadan() {
   new AlertDialog.Builder(this).setTitle("🌙 Ramadan").setMessage(Lang.tr(msg.toString())).setPositiveButton("OK", null).show();
 }
 void qibla() {''')
+for old, new in [
+    ("r.setPadding(dp(18), dp(12), dp(14), dp(12));", "r.setPadding(dp(18), dp(6), dp(14), dp(6));"),
+    ("v.setPadding(0, dp(12), 0, dp(12));", "v.setPadding(0, dp(7), 0, dp(7));"),
+    ("rm.setPadding(dp(8), dp(10), dp(8), dp(10));", "rm.setPadding(dp(8), dp(5), dp(8), dp(5));"),
+    ("page.setPadding(dp(18), dp(16), dp(18), dp(16));", "page.setPadding(dp(18), dp(6), dp(18), dp(6));"),
+    ('TextView big = text("", 46, GOLD);', 'TextView big = text("", 36, GOLD);'),
+    ("space(8)", "space(4)"), ("space(10)", "space(5)"), ("space(14)", "space(5)"),
+    ("setTextSize(30)", "setTextSize(25)"),
+]:
+    rep("Main.java", old, new)
