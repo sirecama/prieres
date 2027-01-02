@@ -123,3 +123,37 @@ patch("Main.java", ' + (char) 10 + "Qibla"', "")
 patch("Main.java", "bar.addView(btn, part());", "btn.setTextSize(30); bar.addView(btn, part());")
 patch("Main.java", "bar.addView(qb, part());", "qb.setTextSize(30); bar.addView(qb, part());")
 patch("Main.java", "arrow.setRotation((float) (bearing - Math.toDegrees(o[0])));", "arrow.setRotation((float) (bearing - Math.toDegrees(o[0]))); boolean ok = Math.abs(((arrow.getRotation() % 360) + 540) % 360 - 180) < 5; ring.setColor(ok ? 0xFF1E8449 : CARD); ring.setStroke(dp(8), ok ? 0xFF2ECC71 : GOLD);")
+# ===== MODE RAMADAN =====
+# Traductions FR / AR / DE / EN
+
+ramadan_texts = {
+    "fr": {
+        "title": "🌙 Ramadan",
+        "imsak": "Début du jeûne",
+        "iftar": "Rupture du jeûne",
+        "countdown": "Temps restant avant l'Iftar",
+        "day": "Jour du Ramadan"
+    },
+    "ar": {
+        "title": "🌙 رمضان",
+        "imsak": "الإمساك",
+        "iftar": "الإفطار",
+        "countdown": "الوقت المتبقي للإفطار",
+        "day": "يوم رمضان"
+    },
+    "de": {
+        "title": "🌙 Ramadan",
+        "imsak": "Fastenbeginn",
+        "iftar": "Fastenbrechen",
+        "countdown": "Zeit bis zum Iftar",
+        "day": "Ramadan-Tag"
+    },
+    "en": {
+        "title": "🌙 Ramadan",
+        "imsak": "Start of fasting",
+        "iftar": "Breaking the fast",
+        "countdown": "Time until Iftar",
+        "day": "Ramadan day"
+    }
+}
+# ===== FIN MODE RAMADAN =====
